@@ -1,7 +1,9 @@
 ﻿#define _CRT_SECURE_NO_WARNINGS
 #include<iostream>
 #include<string>
+#include<fstream>
 #define MAX 1000
+#define CONTACT_FILE "contacts.txt"
 using namespace std;
 void showmenu() {
 	cout << "**********************" << endl;
@@ -183,10 +185,52 @@ void cleanperson(addressbook* abs) {
 	system("pause");
 	system("cls");
 }
+// ---------- 文件存档：退出时写回，启动时读回 ----------
+//把当前通讯录写进文件，覆盖上一次的内容
+void savecontacts(addressbook* abs) {
+	ofstream fout(CONTACT_FILE);
+	if (!fout) {
+		cout << "存档失败：无法写入 " << CONTACT_FILE << endl;
+		return;
+	}
+	for (int i = 0; i < abs->m_size; i++) {
+		fout << abs->personArray[i].m_name << " "
+			<< abs->personArray[i].m_sex << " "
+			<< abs->personArray[i].m_age << " "
+			<< abs->personArray[i].m_phone << " "
+			<< abs->personArray[i].m_addr << endl;
+	}
+	fout.close();
+	cout << "已保存 " << abs->m_size << " 条联系人到 " << CONTACT_FILE << endl;
+}
+//从文件读回联系人。文件不存在说明是第一次运行，通讯录保持为空
+void loadcontacts(addressbook* abs) {
+	ifstream fin(CONTACT_FILE);
+	if (!fin) {
+		return;
+	}
+	string name, sex, phone, addr;
+	int age = 0;
+	//一行一个联系人，五个字段用空格隔开，读到文件末尾或通讯录存满为止
+	while (abs->m_size < MAX && fin >> name >> sex >> age >> phone >> addr) {
+		int i = abs->m_size;
+		abs->personArray[i].m_name = name;
+		abs->personArray[i].m_sex = sex;
+		abs->personArray[i].m_age = age;
+		abs->personArray[i].m_phone = phone;
+		abs->personArray[i].m_addr = addr;
+		abs->m_size++;
+	}
+	fin.close();
+	if (abs->m_size > 0) {
+		cout << "已从 " << CONTACT_FILE << " 读入 " << abs->m_size << " 条联系人" << endl;
+	}
+}
 int main() {
 	//创建通讯录结构体变量
 	addressbook abs;
 	abs.m_size = 0;
+	loadcontacts(&abs);//启动时读回上次保存的联系人
 	int select = 0;//定义一个变量用于接收用户的选择
 	do {
 		//菜单函数
@@ -229,6 +273,7 @@ int main() {
 			cout << "无效选择，请重新输入！" << endl;
 		}
 	} while (select);
+	savecontacts(&abs);//退出前把通讯录写回文件
 	return 0;
 
 }
